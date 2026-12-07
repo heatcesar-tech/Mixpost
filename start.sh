@@ -3,17 +3,26 @@ set -e
 
 PORT="${PORT:-10000}"
 
+# Enviar logs de Laravel a stderr para verlos en la consola de Render
+export LOG_CHANNEL="${LOG_CHANNEL:-stderr}"
+
+# Normalizar APP_KEY para AES-256-CBC (32 bytes) si Render generó un valor sin prefijo base64:
+export APP_KEY="$(php -r '$k = getenv("APP_KEY") ?: ""; if ($k === "") { echo "base64:" . base64_encode(random_bytes(32)); } elseif (!str_starts_with($k, "base64:") && strlen($k) !== 32) { echo "base64:" . base64_encode(hash("sha256", $k, true)); } else { echo $k; }')"
+
 # Ajustar puerto dinámico de Render en Apache
 sed -i "s/80/${PORT}/g" /etc/apache2/ports.conf /etc/apache2/sites-available/000-default.conf
 
-# Crear enlace de storage si no existe y ejecutar migraciones
-php artisan storage:link || true
-php artisan migrate --force || true
-php artisan mixpost:publish-assets || true
+# Asegurar permisos para www-data antes de iniciar servicios
+chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
-# Iniciar Laravel Horizon y Scheduler en segundo plano
-php artisan horizon &
-php artisan schedule:work &
+# Crear enlace de storage, publicar assets y ejecutar migraciones como www-data
+su -s /bin/sh www-data -c "php artisan storage:link || true"
+su -s /bin/sh www-data -c "php artisan mixpost:publish-assets || true"
+su -s /bin/sh www-data -c "php artisan migrate --force || true"
+
+# Iniciar Laravel Horizon y Scheduler como www-data en segundo plano
+su -s /bin/sh www-data -c "php artisan horizon" &
+su -s /bin/sh www-data -c "php artisan schedule:work" &
 
 # Iniciar Apache en primer plano
 exec apache2-foreground
