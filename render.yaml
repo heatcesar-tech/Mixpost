@@ -44,6 +44,14 @@ services:
         value: redis
       - key: CACHE_STORE
         value: redis
+      - key: SESSION_DRIVER
+        value: redis
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: MIXPOST_ADMIN_EMAIL
+        sync: false
+      - key: MIXPOST_ADMIN_PASSWORD
+        sync: false
 
   - type: keyvalue
     name: mixpost-redis

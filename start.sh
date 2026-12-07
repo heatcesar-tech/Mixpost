@@ -20,6 +20,23 @@ su -s /bin/sh www-data -c "php artisan storage:link || true"
 su -s /bin/sh www-data -c "php artisan mixpost:publish-assets || true"
 su -s /bin/sh www-data -c "php artisan migrate --force || true"
 
+# Crear usuario administrador inicial si se configuraron MIXPOST_ADMIN_EMAIL y MIXPOST_ADMIN_PASSWORD y no hay usuarios aún
+su -s /bin/sh www-data -c 'php -r "
+require \"vendor/autoload.php\";
+\$app = require \"bootstrap/app.php\";
+\$app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();
+\$email = getenv(\"MIXPOST_ADMIN_EMAIL\");
+\$pass = getenv(\"MIXPOST_ADMIN_PASSWORD\");
+if (\$email && \$pass && \\App\\Models\\User::where(\"email\", \$email)->doesntExist()) {
+    \\App\\Models\\User::create([
+        \"name\" => \"Admin\",
+        \"email\" => \$email,
+        \"password\" => \\Illuminate\\Support\\Facades\\Hash::make(\$pass),
+    ]);
+    echo \"Admin user created: \" . \$email . PHP_EOL;
+}
+"' || true
+
 # Iniciar Laravel Horizon y Scheduler como www-data en segundo plano
 su -s /bin/sh www-data -c "php artisan horizon" &
 su -s /bin/sh www-data -c "php artisan schedule:work" &
