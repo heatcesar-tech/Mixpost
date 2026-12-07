@@ -68,6 +68,7 @@ services:
     plan: free
     region: oregon
     maxmemoryPolicy: noeviction
+    ipAllowList: []
 
 databases:
   - name: mixpost-postgres
