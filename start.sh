@@ -6,6 +6,14 @@ PORT="${PORT:-10000}"
 # Enviar logs de Laravel a stderr para verlos en la consola de Render
 export LOG_CHANNEL="${LOG_CHANNEL:-stderr}"
 
+# Configurar APP_URL y SESSION_DOMAIN dinámicamente en Render si no se definieron manualmente
+if [ -z "${APP_URL:-}" ] && [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
+    export APP_URL="${RENDER_EXTERNAL_URL}"
+fi
+if [ -z "${SESSION_DOMAIN:-}" ] && [ -n "${RENDER_EXTERNAL_HOSTNAME:-}" ]; then
+    export SESSION_DOMAIN="${RENDER_EXTERNAL_HOSTNAME}"
+fi
+
 # Normalizar APP_KEY para AES-256-CBC (32 bytes) si Render generó un valor sin prefijo base64:
 export APP_KEY="$(php -r '$k = getenv("APP_KEY") ?: ""; if ($k === "") { echo "base64:" . base64_encode(random_bytes(32)); } elseif (!str_starts_with($k, "base64:") && strlen($k) !== 32) { echo "base64:" . base64_encode(hash("sha256", $k, true)); } else { echo $k; }')"
 
