@@ -1,0 +1,77 @@
+# Render Blueprint para MixpostApp (Aplicación Laravel standalone)
+
+services:
+  - type: web
+    name: mixpost-web
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    envVars:
+      - key: APP_NAME
+        value: Mixpost
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mixpost-postgres
+          property: connectionString
+      - key: DB_HOST
+        fromDatabase:
+          name: mixpost-postgres
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: mixpost-postgres
+          property: port
+      - key: DB_DATABASE
+        fromDatabase:
+          name: mixpost-postgres
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: mixpost-postgres
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: mixpost-postgres
+          property: password
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: mixpost-redis
+          property: connectionString
+      - key: REDIS_HOST
+        fromService:
+          type: keyvalue
+          name: mixpost-redis
+          property: host
+      - key: REDIS_PORT
+        fromService:
+          type: keyvalue
+          name: mixpost-redis
+          property: port
+      - key: QUEUE_CONNECTION
+        value: redis
+      - key: CACHE_STORE
+        value: redis
+
+  - type: keyvalue
+    name: mixpost-redis
+    plan: free
+    region: oregon
+    maxmemoryPolicy: noeviction
+
+databases:
+  - name: mixpost-postgres
+    databaseName: mixpost
+    user: mixpost
+    plan: free
+    region: oregon
