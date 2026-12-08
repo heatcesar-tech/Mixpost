@@ -28,10 +28,10 @@ if [ -z "${DATABASE_URL:-}" ] && [ -z "${DB_HOST:-}" ]; then
     echo "WARNING: Neither DATABASE_URL nor DB_HOST is set! Laravel will fail to connect to PostgreSQL (127.0.0.1:5432)." >&2
 fi
 
-# Crear enlace de storage, publicar assets y ejecutar migraciones como www-data (preservando variables de entorno con -m)
+# Crear enlace de storage, publicar assets y ejecutar migraciones en Supabase como www-data (preservando variables de entorno con -m)
 su -m -s /bin/sh www-data -c "php artisan storage:link || true"
 su -m -s /bin/sh www-data -c "php artisan mixpost:publish-assets || true"
-su -m -s /bin/sh www-data -c "php artisan migrate --force || true"
+su -m -s /bin/sh www-data -c "php artisan migrate --force"
 
 # Crear usuario administrador inicial si se configuraron MIXPOST_ADMIN_EMAIL y MIXPOST_ADMIN_PASSWORD y no hay usuarios aún
 su -m -s /bin/sh www-data -c 'php -r "
