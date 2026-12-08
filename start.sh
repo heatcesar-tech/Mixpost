@@ -23,13 +23,18 @@ sed -i "s/80/${PORT}/g" /etc/apache2/ports.conf /etc/apache2/sites-available/000
 # Asegurar permisos para www-data antes de iniciar servicios
 chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
-# Crear enlace de storage, publicar assets y ejecutar migraciones como www-data
-su -s /bin/sh www-data -c "php artisan storage:link || true"
-su -s /bin/sh www-data -c "php artisan mixpost:publish-assets || true"
-su -s /bin/sh www-data -c "php artisan migrate --force || true"
+# Verificar si DATABASE_URL o DB_HOST están configurados
+if [ -z "${DATABASE_URL:-}" ] && [ -z "${DB_HOST:-}" ]; then
+    echo "WARNING: Neither DATABASE_URL nor DB_HOST is set! Laravel will fail to connect to PostgreSQL (127.0.0.1:5432)." >&2
+fi
+
+# Crear enlace de storage, publicar assets y ejecutar migraciones como www-data (preservando variables de entorno con -m)
+su -m -s /bin/sh www-data -c "php artisan storage:link || true"
+su -m -s /bin/sh www-data -c "php artisan mixpost:publish-assets || true"
+su -m -s /bin/sh www-data -c "php artisan migrate --force || true"
 
 # Crear usuario administrador inicial si se configuraron MIXPOST_ADMIN_EMAIL y MIXPOST_ADMIN_PASSWORD y no hay usuarios aún
-su -s /bin/sh www-data -c 'php -r "
+su -m -s /bin/sh www-data -c 'php -r "
 require \"vendor/autoload.php\";
 \$app = require \"bootstrap/app.php\";
 \$app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();
@@ -46,8 +51,8 @@ if (\$email && \$pass && \\App\\Models\\User::where(\"email\", \$email)->doesntE
 "' || true
 
 # Iniciar Laravel Horizon y Scheduler como www-data en segundo plano
-su -s /bin/sh www-data -c "php artisan horizon" &
-su -s /bin/sh www-data -c "php artisan schedule:work" &
+su -m -s /bin/sh www-data -c "php artisan horizon" &
+su -m -s /bin/sh www-data -c "php artisan schedule:work" &
 
 # Iniciar Apache en primer plano
 exec apache2-foreground
