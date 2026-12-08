@@ -20,8 +20,11 @@ export APP_KEY="$(php -r '$k = getenv("APP_KEY") ?: ""; if ($k === "") { echo "b
 # Ajustar puerto dinámico de Render en Apache
 sed -i "s/80/${PORT}/g" /etc/apache2/ports.conf /etc/apache2/sites-available/000-default.conf
 
+# Evitar que libpq busque certificados SSL en /root/.postgresql al correr como www-data
+export HOME=/var/www
+
 # Asegurar permisos para www-data antes de iniciar servicios
-chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/public
 
 # Verificar si DATABASE_URL o DB_HOST están configurados
 if [ -z "${DATABASE_URL:-}" ] && [ -z "${DB_HOST:-}" ]; then
@@ -30,7 +33,7 @@ fi
 
 # Crear enlace de storage, publicar assets y ejecutar migraciones en Supabase como www-data (preservando variables de entorno con -m)
 su -m -s /bin/sh www-data -c "php artisan storage:link || true"
-su -m -s /bin/sh www-data -c "php artisan mixpost:publish-assets || true"
+su -m -s /bin/sh www-data -c "php artisan mixpost:publish-assets --force || true"
 su -m -s /bin/sh www-data -c "php artisan migrate --force"
 
 # Crear usuario administrador inicial si se configuraron MIXPOST_ADMIN_EMAIL y MIXPOST_ADMIN_PASSWORD y no hay usuarios aún
