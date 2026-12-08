@@ -41,8 +41,9 @@ WORKDIR /var/www/html
 # Copiar archivos del proyecto
 COPY . .
 
-# Instalar dependencias PHP y compilar assets frontend
+# Instalar dependencias PHP, publicar migraciones de Mixpost y compilar assets frontend
 RUN composer install --no-dev --optimize-autoloader --no-interaction \
+    && php artisan vendor:publish --tag="mixpost-migrations" \
     && npm ci \
     && npm run build \
     && rm -rf node_modules
